@@ -1,0 +1,40 @@
+name: Test
+
+# Installs the published formula the way users do, on clean machines.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+    - name: Put Homebrew on the PATH
+      if: runner.os == 'Linux'
+      run: |
+        if [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
+          NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+        fi
+        echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+
+    - name: Install
+      run: brew install swilleylabs/tap/atomic
+
+    - name: Test
+      run: |
+        atomic --version
+        brew test swilleylabs/tap/atomic
+
+    - name: Audit
+      run: brew audit --strict --online swilleylabs/tap/atomic
